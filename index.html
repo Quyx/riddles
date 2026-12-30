@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Word Salad Jose</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Word Salad Jose</h1>
+      <a class="action-link" href="word_salad_creator/">Create a Word Salad</a>
+      <select id="riddle-select" aria-label="Choose a riddle" disabled>
+        <option>Loading riddles...</option>
+      </select>
+      <p id="riddle-status" role="status" aria-live="polite"></p>
+      <section id="riddle-details" hidden>
+        <h2 id="riddle-title"></h2>
+        <p id="riddle-author"></p>
+        <p id="selection-status" role="status" aria-live="polite"></p>
+        <div id="riddle-grid"></div>
+        <ol id="word-lengths"></ol>
+      </section>
+    </main>
+    <script type="module" src="riddle_display.js"></script>
+  </body>
+</html>

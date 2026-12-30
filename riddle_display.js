@@ -1,0 +1,514 @@
+const riddleSelect = document.getElementById("riddle-select");
+const statusMessage = document.getElementById("riddle-status");
+const details = document.getElementById("riddle-details");
+const title = document.getElementById("riddle-title");
+const author = document.getElementById("riddle-author");
+const gridElement = document.getElementById("riddle-grid");
+const wordLengths = document.getElementById("word-lengths");
+const selectionStatus = document.getElementById("selection-status");
+const svgNamespace = "http://www.w3.org/2000/svg";
+
+let currentLetters = [];
+let currentWords = [];
+let remainingUsesPerCell = [];
+let selectedCells = [];
+let activePointerId = null;
+let pointerPosition = null;
+let selectionSvg;
+
+async function fetchJson(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not load ${url}: ${response.status}`);
+  }
+  return response.json();
+}
+
+function decodeSharedRiddle() {
+  const encoded = new URLSearchParams(location.hash.slice(1)).get("riddle");
+  if (encoded === null) return { present: false, riddle: null };
+
+  const base64 = encoded.replaceAll("-", "+").replaceAll("_", "/");
+  const binary = atob(base64 + "=".repeat((4 - (base64.length % 4)) % 4));
+  const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  return {
+    present: true,
+    riddle: JSON.parse(new TextDecoder().decode(bytes)),
+  };
+}
+
+function validateRiddle(riddle) {
+  if (typeof riddle.title !== "string")
+    throw new Error("Riddle has an invalid title.");
+  if (!Number.isInteger(riddle.grid_size) || riddle.grid_size < 1)
+    throw new Error("Riddle has an invalid grid size.");
+  if (typeof riddle.grid !== "string")
+    throw new Error("Riddle has an invalid grid.");
+  if (Array.from(riddle.grid).length !== riddle.grid_size * riddle.grid_size)
+    throw new Error("Given grid does not fit the given grid size.");
+  if (
+    !Array.isArray(riddle.words) ||
+    !riddle.words.every((word) => typeof word === "string")
+  )
+    throw new Error("Solution words have an invalid format.");
+  if (
+    !Array.isArray(riddle.word_paths) ||
+    riddle.word_paths.length !== riddle.words.length
+  )
+    throw new Error("Invalid solution given");
+
+  const letters = Array.from(riddle.grid);
+  for (const [wordIndex, word] of riddle.words.entries()) {
+    const path = riddle.word_paths[wordIndex];
+    if (
+      !Array.isArray(path) ||
+      path.length !== Array.from(word).length ||
+      path.some(
+        (
+          position, // pos inside grid
+        ) =>
+          !Number.isInteger(position) ||
+          position < 0 ||
+          position >= letters.length,
+      ) ||
+      new Set(path).size !== path.length || // only unique positions in path
+      path
+        .map((position) => letters[position])
+        .join("")
+        .toLocaleUpperCase() !== Array.from(word).join("").toLocaleUpperCase() // path is correct
+    ) {
+      throw new Error(`Riddle data has an invalid path for "${word}".`);
+    }
+  }
+}
+
+function createCellElement(position, letter) {
+  const cell = document.createElement("div");
+  cell.className = "riddle-cell";
+  cell.dataset.cellIndex = position;
+  const hitbox = document.createElement("button");
+  hitbox.className = "letter-hitbox";
+  hitbox.type = "button";
+  hitbox.dataset.cellIndex = position;
+  hitbox.textContent = letter;
+  cell.append(hitbox);
+  return cell;
+}
+
+function createRowElement(row, gridSize, currentLetters) {
+  const rowElement = document.createElement("div");
+  rowElement.className = "riddle-row";
+  for (let column = 0; column < gridSize; column++) {
+    const position = row * gridSize + column;
+    const letter = currentLetters[position];
+    rowElement.append(createCellElement(position, letter));
+  }
+  return rowElement;
+}
+
+function renderRiddle(riddle) {
+  validateRiddle(riddle);
+
+  currentLetters = Array.from(riddle.grid);
+  currentWords = riddle.words
+    .map((word, index) => ({
+      word: word.toUpperCase(),
+      path: riddle.word_paths[index],
+      found: false,
+    }))
+    .sort((first, second) => first.word.localeCompare(second.word));
+  remainingUsesPerCell = Array(riddle.grid_size ** 2).fill(0);
+  for (const entry of currentWords) {
+    for (const position of entry.path) {
+      remainingUsesPerCell[position] += 1;
+    }
+  }
+  selectedCells = [];
+  activePointerId = null;
+  pointerPosition = null;
+
+  title.textContent = riddle.title;
+  author.textContent = riddle.author ? `by ${riddle.author}` : "";
+  setSelectionStatus("");
+  // empty grid and words
+  gridElement.replaceChildren();
+  wordLengths.replaceChildren();
+  gridElement.style.setProperty("--grid-size", riddle.grid_size);
+
+  // create grid
+  for (let row = 0; row < riddle.grid_size; row++) {
+    gridElement.append(createRowElement(row, riddle.grid_size, currentLetters));
+  }
+
+  // selection display element
+  selectionSvg = document.createElementNS(svgNamespace, "svg");
+  selectionSvg.classList.add("selection-line");
+  gridElement.append(selectionSvg);
+
+  currentWords.forEach((entry, index) => {
+    const clue = document.createElement("li");
+    clue.className = "word-clue";
+    const answer = document.createElement("span");
+    answer.className = "word-answer";
+    answer.setAttribute("aria-hidden", "true");
+    answer.textContent = entry.word;
+    const length = document.createElement("span");
+    length.className = "word-length";
+    length.setAttribute("role", "img");
+    length.setAttribute(
+      "aria-label",
+      `${Array.from(entry.word).length} letters`,
+    );
+    length.textContent = Array.from(entry.word).length;
+    clue.append(answer, length);
+    wordLengths.append(clue);
+    entry.clueElement = wordLengths.children[index];
+  });
+
+  details.hidden = false;
+}
+
+function setSelectionStatus(message) {
+  selectionStatus.textContent = message;
+  selectionStatus.className = message
+    ? `is-${message.toLowerCase().replaceAll(" ", "-")}`
+    : "";
+}
+
+function getHitboxAtPoint(x, y) {
+  const element = document.elementFromPoint(x, y);
+  const hitbox = element?.closest(".letter-hitbox");
+  return hitbox && gridElement.contains(hitbox) ? hitbox : null;
+}
+
+function isAdjacent(firstPosition, secondPosition) {
+  const gridSize = Math.sqrt(currentLetters.length);
+  const rowDifference = Math.abs(
+    Math.floor(firstPosition / gridSize) -
+      Math.floor(secondPosition / gridSize),
+  );
+  const columnDifference = Math.abs(
+    (firstPosition % gridSize) - (secondPosition % gridSize),
+  );
+  return rowDifference <= 1 && columnDifference <= 1;
+}
+
+function selectionColorAt(letterIndex) {
+  const stops = [
+    { letter: 0, color: [76, 175, 80] },
+    { letter: 4, color: [33, 150, 243] },
+    { letter: 9, color: [224, 64, 251] },
+    { letter: 14, color: [244, 67, 54] },
+  ];
+  const boundedIndex = Math.min(letterIndex, stops.at(-1).letter);
+  const stopIndex = stops.findIndex(
+    (stop, index) =>
+      index < stops.length - 1 && boundedIndex <= stops[index + 1].letter,
+  );
+  const first = stops[Math.max(0, stopIndex)];
+  const second = stops[Math.max(1, stopIndex + 1)];
+  const progress =
+    (boundedIndex - first.letter) / (second.letter - first.letter);
+  const color = first.color.map((channel, index) =>
+    Math.round(channel + (second.color[index] - channel) * progress),
+  );
+  return `rgb(${color.join(", ")})`;
+}
+
+function updateSelectionLine() {
+  if (!selectionSvg) return;
+
+  selectionSvg.replaceChildren();
+  const gridBounds = gridElement.getBoundingClientRect();
+  selectionSvg.setAttribute(
+    "viewBox",
+    `0 0 ${gridBounds.width} ${gridBounds.height}`,
+  );
+  selectionSvg.setAttribute("width", gridBounds.width);
+  selectionSvg.setAttribute("height", gridBounds.height);
+
+  const points = selectedCells.map((position) => {
+    const cell = gridElement.querySelector(
+      `.riddle-cell[data-cell-index="${position}"]`,
+    );
+    const bounds = cell.getBoundingClientRect();
+    return `${bounds.left + bounds.width / 2 - gridBounds.left},${bounds.top + bounds.height / 2 - gridBounds.top}`;
+  });
+
+  if (activePointerId !== null && pointerPosition && selectedCells.length > 0) {
+    const lastPosition = selectedCells[selectedCells.length - 1];
+    const pointerHitbox = getHitboxAtPoint(
+      pointerPosition.x,
+      pointerPosition.y,
+    );
+    if (Number(pointerHitbox?.dataset.cellIndex) !== lastPosition) {
+      points.push(
+        `${pointerPosition.x - gridBounds.left},${pointerPosition.y - gridBounds.top}`,
+      );
+    }
+  }
+
+  if (points.length < 2) return;
+
+  const firstHitbox = gridElement.querySelector(
+    `.letter-hitbox[data-cell-index="${selectedCells[0]}"]`,
+  );
+  const defs = document.createElementNS(svgNamespace, "defs");
+  const lineWidth = firstHitbox.getBoundingClientRect().width;
+  selectionSvg.append(defs);
+
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const [x1, y1] = points[index].split(",");
+    const [x2, y2] = points[index + 1].split(",");
+    const gradient = document.createElementNS(svgNamespace, "linearGradient");
+    const gradientId = `selection-gradient-${index}`;
+    gradient.setAttribute("id", gradientId);
+    gradient.setAttribute("gradientUnits", "userSpaceOnUse");
+    gradient.setAttribute("x1", x1);
+    gradient.setAttribute("y1", y1);
+    gradient.setAttribute("x2", x2);
+    gradient.setAttribute("y2", y2);
+    for (const [offset, color] of [
+      ["0%", selectionColorAt(index)],
+      ["100%", selectionColorAt(index + 1)],
+    ]) {
+      const stop = document.createElementNS(svgNamespace, "stop");
+      stop.setAttribute("offset", offset);
+      stop.setAttribute("stop-color", color);
+      gradient.append(stop);
+    }
+    defs.append(gradient);
+
+    const line = document.createElementNS(svgNamespace, "line");
+    line.setAttribute("x1", x1);
+    line.setAttribute("y1", y1);
+    line.setAttribute("x2", x2);
+    line.setAttribute("y2", y2);
+    line.setAttribute("stroke", `url(#${gradientId})`);
+    line.setAttribute("stroke-width", lineWidth);
+    line.setAttribute("stroke-linecap", "round");
+    selectionSvg.append(line);
+  }
+}
+
+function extendSelection(hitbox) {
+  if (!hitbox || hitbox.disabled) return false;
+
+  const position = Number(hitbox.dataset.cellIndex);
+  const lastIndex = selectedCells.length - 1;
+  const lastPosition = selectedCells[lastIndex];
+
+  if (lastIndex > 0 && position === selectedCells[lastIndex - 1]) {
+    selectedCells.pop();
+    return true;
+  }
+
+  if (selectedCells.includes(position) || !isAdjacent(lastPosition, position)) {
+    return false;
+  }
+
+  selectedCells.push(position);
+  return true;
+}
+
+function clearSelection() {
+  selectedCells = [];
+  updateSelectionLine();
+}
+
+function truncateSelectionAt(index) {
+  selectedCells = selectedCells.slice(0, index + 1);
+}
+
+function samePath(first, second) {
+  return (
+    first.length === second.length &&
+    first.every((position, index) => position === second[index])
+  );
+}
+
+function finishSelection() {
+  activePointerId = null;
+  pointerPosition = null;
+
+  if (selectedCells.length === 1) {
+    setSelectionStatus("");
+    clearSelection();
+    return;
+  }
+
+  const selectedPath = selectedCells.slice();
+  const selectedWord = selectedPath
+    .map((position) => currentLetters[position])
+    .join("")
+    .toLocaleUpperCase();
+
+  if (selectedPath.length > 0) {
+    const alreadyFound = currentWords.some(
+      (entry) =>
+        entry.found &&
+        (samePath(entry.path, selectedPath) ||
+          entry.word.toLocaleUpperCase() === selectedWord),
+    );
+    const matchingWord = currentWords.find(
+      (entry) =>
+        !entry.found &&
+        entry.word.toLocaleUpperCase() === selectedWord &&
+        samePath(entry.path, selectedPath),
+    );
+
+    if (alreadyFound) {
+      setSelectionStatus("Already found");
+    } else if (matchingWord) {
+      matchingWord.found = true;
+      setSelectionStatus("Correct");
+      revealWord(matchingWord);
+      clearSelection();
+      return;
+    } else {
+      setSelectionStatus("Not found");
+    }
+  }
+
+  updateSelectionLine();
+}
+
+function revealWord(entry) {
+  entry.clueElement.classList.add("is-found");
+  entry.clueElement
+    .querySelector(".word-answer")
+    .removeAttribute("aria-hidden");
+  entry.clueElement
+    .querySelector(".word-length")
+    .setAttribute("aria-hidden", "true");
+  for (const position of entry.path) {
+    remainingUsesPerCell[position] -= 1;
+    if (remainingUsesPerCell[position] === 0) {
+      const hitbox = gridElement.querySelector(
+        `.letter-hitbox[data-cell-index="${position}"]`,
+      );
+      hitbox.textContent = "";
+      hitbox.disabled = true;
+    }
+  }
+}
+
+gridElement.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0 || !event.isPrimary) return;
+  const hitbox = getHitboxAtPoint(event.clientX, event.clientY);
+  if (!hitbox) return;
+
+  const position = Number(hitbox.dataset.cellIndex);
+  const selectedIndex = selectedCells.indexOf(position);
+  if (hitbox.disabled && selectedIndex === -1) return;
+
+  event.preventDefault();
+  activePointerId = event.pointerId;
+  pointerPosition = { x: event.clientX, y: event.clientY };
+  if (selectedIndex === -1) {
+    clearSelection();
+    selectedCells = [position];
+  } else {
+    truncateSelectionAt(selectedIndex);
+  }
+  setSelectionStatus("");
+  gridElement.setPointerCapture(event.pointerId);
+  updateSelectionLine();
+});
+
+gridElement.addEventListener("pointermove", (event) => {
+  if (event.pointerId !== activePointerId) return;
+  pointerPosition = { x: event.clientX, y: event.clientY };
+  extendSelection(getHitboxAtPoint(event.clientX, event.clientY));
+  updateSelectionLine();
+});
+
+gridElement.addEventListener("pointerup", (event) => {
+  if (event.pointerId === activePointerId) finishSelection();
+});
+
+gridElement.addEventListener("pointercancel", (event) => {
+  if (event.pointerId !== activePointerId) return;
+  activePointerId = null;
+  pointerPosition = null;
+  if (selectedCells.length === 1) {
+    clearSelection();
+  } else {
+    updateSelectionLine();
+  }
+});
+
+window.addEventListener("resize", updateSelectionLine);
+
+async function showRiddle(fileName) {
+  statusMessage.textContent = "Loading riddle...";
+  details.hidden = true;
+
+  try {
+    const riddle = await fetchJson(`./salads/${encodeURIComponent(fileName)}`);
+    renderRiddle(riddle);
+    statusMessage.textContent = "";
+  } catch (error) {
+    statusMessage.textContent = `Unable to display riddle: ${error.message}`;
+  }
+}
+
+async function loadRiddles() {
+  let sharedLink = { present: false, riddle: null };
+  let sharedError = null;
+  try {
+    sharedLink = decodeSharedRiddle();
+  } catch (error) {
+    sharedError = error;
+  }
+
+  let catalogError = null;
+  try {
+    const catalog = await fetchJson("./salads/index.json");
+    if (!Array.isArray(catalog.riddles) || catalog.riddles.length === 0) {
+      throw new Error("The riddle catalog is empty or invalid.");
+    }
+
+    riddleSelect.replaceChildren();
+    for (const fileName of catalog.riddles) {
+      if (typeof fileName !== "string" || !fileName.endsWith(".json")) {
+        throw new Error("The riddle catalog contains an invalid filename.");
+      }
+      const option = document.createElement("option");
+      option.value = fileName;
+      option.textContent = fileName.replace(/\.json$/i, "");
+      riddleSelect.append(option);
+    }
+
+    riddleSelect.disabled = false;
+    riddleSelect.addEventListener("change", () => {
+      showRiddle(riddleSelect.value);
+    });
+  } catch (error) {
+    catalogError = error;
+  }
+
+  if (sharedLink.present && !sharedError) {
+    try {
+      renderRiddle(sharedLink.riddle);
+      statusMessage.textContent = catalogError
+        ? `Loaded shared riddle. Unable to load the riddle list: ${catalogError.message}`
+        : "Loaded shared riddle.";
+      return;
+    } catch (error) {
+      sharedError = error;
+    }
+  }
+
+  if (!catalogError) {
+    await showRiddle(riddleSelect.value);
+  } else {
+    statusMessage.textContent = `Unable to load riddles: ${catalogError.message}`;
+  }
+
+  if (sharedError) {
+    statusMessage.textContent = `Unable to load shared riddle: ${sharedError.message}`;
+  }
+}
+
+loadRiddles();

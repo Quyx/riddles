@@ -1,0 +1,261 @@
+body {
+    font-family: sans-serif;
+    margin: 2rem auto;
+    max-width: 40rem;
+    padding: 0 1rem;
+}
+
+#riddle-select {
+    background: #e6f4e9;
+    border: 1px solid #78ad88;
+    border-radius: 0.5rem;
+    color: #23623a;
+    display: block;
+    font: inherit;
+    font-size: 1.15rem;
+    font-weight: bold;
+    margin: 0.5rem 0;
+    padding: 0.6rem 0.9rem;
+}
+
+.action-link,
+.primary-button {
+    background: #e6f4e9;
+    border: 1px solid #78ad88;
+    border-radius: 0.5rem;
+    color: #23623a;
+    cursor: pointer;
+    display: inline-block;
+    font: inherit;
+    font-weight: bold;
+    padding: 0.6rem 0.9rem;
+    text-decoration: none;
+}
+
+.primary-button[hidden] {
+    display: none;
+}
+
+.action-link:focus-visible,
+.primary-button:focus-visible,
+#creator-words:focus-visible,
+#creator-form input:focus-visible,
+#share-link:focus-visible {
+    outline: 2px solid #27864a;
+    outline-offset: 2px;
+}
+
+.primary-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+#creator-form {
+    display: grid;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+#creator-form input,
+#creator-words {
+    border: 1px solid #888;
+    border-radius: 0.4rem;
+    box-sizing: border-box;
+    font: inherit;
+    min-height: 9rem;
+    padding: 0.6rem;
+    resize: vertical;
+    width: 100%;
+}
+
+#creator-form input {
+    min-height: 2.5rem;
+}
+
+#creator-status {
+    min-height: 1.25rem;
+}
+
+#creator-words-list {
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+#riddle-grid .riddle-cell {
+    font-size: clamp(1rem, 6vw, 2rem);
+    font-weight: bold;
+}
+
+#creator-actions,
+#share-link-row {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+#share-link-controls {
+    margin-top: 1rem;
+}
+
+#share-link {
+    box-sizing: border-box;
+    flex: 1 1 20rem;
+    font: inherit;
+    min-width: 0;
+    padding: 0.6rem;
+}
+
+#riddle-status {
+    min-height: 1.25rem;
+}
+
+#riddle-title {
+    color: #27864a;
+    font-size: clamp(2rem, 6vw, 2.75rem);
+    font-weight: 700;
+    margin: 0;
+}
+
+#riddle-author {
+    color: #777;
+    font-weight: 700;
+    margin: 0.1rem 0 1rem;
+}
+
+#riddle-grid {
+    display: grid;
+    gap: 0.08rem;
+    margin-top: 1rem;
+    max-width: 24rem;
+    position: relative;
+    user-select: none;
+    -moz-user-select: none;
+    width: 100%;
+}
+
+.riddle-row {
+    display: grid;
+    gap: 0.08rem;
+    grid-template-columns: repeat(var(--grid-size), minmax(0, 1fr));
+}
+
+.riddle-cell {
+    aspect-ratio: 1;
+    background: #f0f0f0;
+    border-radius: 0.55rem;
+    display: grid;
+    place-items: center;
+    position: relative;
+}
+
+.letter-hitbox {
+    align-items: center;
+    aspect-ratio: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    color: #777;
+    cursor: crosshair;
+    display: flex;
+    font: inherit;
+    font-size: clamp(1rem, 6vw, 2rem);
+    font-weight: bold;
+    justify-content: center;
+    padding: 0;
+    position: relative;
+    touch-action: none;
+    width: 78%;
+    z-index: 3;
+}
+
+.letter-hitbox:focus-visible {
+    outline: 2px solid #27864a;
+    outline-offset: 2px;
+}
+
+.letter-hitbox:disabled {
+    cursor: default;
+}
+
+.selection-line {
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    width: 100%;
+    z-index: 2;
+}
+
+#selection-status {
+    box-sizing: border-box;
+    font-size: 1.35rem;
+    font-weight: bold;
+    margin: 0;
+    max-width: 24rem;
+    min-height: 1.5em;
+    text-align: center;
+    width: 100%;
+}
+
+#selection-status.is-correct,
+#selection-status.is-already-found {
+    color: #27864a;
+}
+
+#selection-status.is-not-found {
+    color: #c62828;
+}
+
+#word-lengths {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 1rem 0 0;
+    max-width: 24rem;
+    padding: 0;
+    width: 100%;
+}
+
+.word-clue {
+    align-items: center;
+    background: #ccc;
+    border-radius: 1rem;
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 1 auto;
+    justify-content: center;
+    max-width: 100%;
+    min-height: 2.5rem;
+    min-width: 3.5rem;
+    padding: 0 0.75rem;
+    position: relative;
+}
+
+.word-answer {
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.word-length {
+    align-items: center;
+    background: #ccc;
+    border-radius: inherit;
+    display: flex;
+    inset: 0;
+    justify-content: center;
+    position: absolute;
+}
+
+.word-clue.is-found {
+    background: #e6f4e9;
+    color: #23623a;
+    font-weight: bold;
+}
+
+.word-clue.is-found .word-length {
+    display: none;
+}
