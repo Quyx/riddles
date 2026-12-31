@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create a Word Salad</title>
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <main>
+      <a class="action-link" href="../">Back to Word Salad Jose</a>
+      <h1>Create a Word Salad</h1>
+      <form id="creator-form">
+        <label for="creator-title">Riddle title:</label>
+        <input id="creator-title" name="title" value="My Word Salad" required />
+        <label for="creator-author">Author (optional):</label>
+        <input id="creator-author" name="author" />
+        <label for="words">Enter words separated by spaces, commas, or new lines:</label>
+        <textarea
+          id="words"
+          name="words"
+          required
+          aria-describedby="creator-hint"
+          placeholder="BASAL&#10;JOS&#10;JOSE&#10;ROSE&#10;TEE&#10;TEST"
+        ></textarea>
+        <span id="creator-hint">Use letters A-Z only.</span>
+        <button class="primary-button" type="submit">Find a grid</button>
+        <button id="cancel-search" class="primary-button" type="button" hidden>
+          Cancel search
+        </button>
+      </form>
+      <p id="creator-status" role="status" aria-live="polite"></p>
+      <section id="creator-result" aria-labelledby="creator-result-title" hidden>
+        <h2 id="creator-result-title">Possible word salad</h2>
+        <div id="riddle-grid" role="table"></div>
+        <h3>Words</h3>
+        <ul id="creator-words-list"></ul>
+        <div id="creator-actions">
+          <button id="download-riddle" class="primary-button" type="button">
+            Download riddle JSON
+          </button>
+          <button id="create-share-link" class="primary-button" type="button">
+            Create share link
+          </button>
+        </div>
+        <div id="share-link-controls" hidden>
+          <label for="share-link">Share link:</label>
+          <div id="share-link-row">
+            <input id="share-link" type="url" readonly />
+            <button id="copy-share-link" class="primary-button" type="button">
+              Copy link
+            </button>
+          </div>
+          <p id="share-status" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="grid_find_manager.js"></script>
+  </body>
+</html>
