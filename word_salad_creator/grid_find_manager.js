@@ -43,6 +43,7 @@ function stopSearch(worker = activeWorker) {
   if (!worker || worker !== activeWorker) return;
   activeWorker = null;
   worker.terminate();
+  statusMessage.classList.remove("is-searching");
   form.querySelector('button[type="submit"]').disabled = false;
   wordInput.disabled = false;
   cancelButton.hidden = true;
@@ -122,7 +123,8 @@ form.addEventListener("submit", (event) => {
   submitButton.disabled = true;
   wordInput.disabled = true;
   cancelButton.hidden = false;
-  statusMessage.textContent = "Searching for a grid...";
+  statusMessage.textContent = "Searching for a grid";
+  statusMessage.classList.add("is-searching");
 
   let worker;
   try {
@@ -173,6 +175,7 @@ form.addEventListener("submit", (event) => {
       wordInput.disabled = false;
     }
     cancelButton.hidden = true;
+    statusMessage.classList.remove("is-searching");
     statusMessage.textContent = `Unable to start grid search: ${error.message}`;
   }
 });

@@ -46,7 +46,6 @@ function shuffleArray(array) {
     array[i] = array[j];
     array[j] = temp;
   }
-  console.log("yes");
 }
 
 export function recursive_grid_search(
@@ -76,9 +75,6 @@ export function recursive_grid_search(
           free_pos.push(i);
         }
       }
-      console.log(free_pos);
-
-      shuffleArray(free_pos);
       free_pos.ran;
     } else {
       free_pos = getAllIndexes(current_grid, WORD[letter_index]).concat(
@@ -95,6 +91,7 @@ export function recursive_grid_search(
       cells_around_pos_lookup,
     );
   }
+  shuffleArray(free_pos);
   for (let i = 0; i < free_pos.length; i++) {
     const pos = free_pos[i];
     const pos_was_free = current_grid[pos] == 0;
