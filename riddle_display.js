@@ -352,9 +352,7 @@ function finishSelection() {
     );
     const matchingWord = currentWords.find(
       (entry) =>
-        !entry.found &&
-        entry.word.toLocaleUpperCase() === selectedWord &&
-        samePath(entry.path, selectedPath),
+        !entry.found && entry.word.toLocaleUpperCase() === selectedWord,
     );
 
     if (alreadyFound) {
@@ -475,8 +473,11 @@ async function loadRiddles() {
         throw new Error("The riddle catalog contains an invalid filename.");
       }
       const option = document.createElement("option");
+      const riddle = await fetchJson(
+        `./salads/${encodeURIComponent(fileName)}`,
+      );
       option.value = fileName;
-      option.textContent = fileName.replace(/\.json$/i, "");
+      option.textContent = riddle.title;
       riddleSelect.append(option);
     }
 
