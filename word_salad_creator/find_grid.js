@@ -69,13 +69,15 @@ export function recursive_grid_search(
     // start new word
     if (word_index == 0) {
       // very first letter only has to try one triangle
-      for (let row = 0; row <= grid_size / 2; row++) {
+      for (let row = 0; row < grid_size / 2; row++) {
         // row starts at row * grid_size
         // cols go to row * grid_size + row
         for (let i = row * grid_size; i <= row * (grid_size + 1); i++) {
           free_pos.push(i);
         }
       }
+      console.log(free_pos);
+
       shuffleArray(free_pos);
       free_pos.ran;
     } else {
