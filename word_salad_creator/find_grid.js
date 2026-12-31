@@ -46,6 +46,7 @@ function shuffleArray(array) {
     array[i] = array[j];
     array[j] = temp;
   }
+  console.log("yes");
 }
 
 export function recursive_grid_search(
