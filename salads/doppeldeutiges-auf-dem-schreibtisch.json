@@ -1,0 +1,49 @@
+{
+  "title": "Doppeldeutiges auf dem Schreibtisch",
+  "author": "jos",
+  "grid_size": 4,
+  "grid": "USBEMALLTNEOTDRR",
+  "words": [
+    "MAUS",
+    "ROLLE",
+    "ORDNER",
+    "BLATT",
+    "BAND"
+  ],
+  "word_paths": [
+    [
+      4,
+      5,
+      0,
+      1
+    ],
+    [
+      14,
+      11,
+      6,
+      7,
+      3
+    ],
+    [
+      11,
+      14,
+      13,
+      9,
+      10,
+      15
+    ],
+    [
+      2,
+      6,
+      5,
+      8,
+      12
+    ],
+    [
+      2,
+      5,
+      9,
+      13
+    ]
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "title": "Schüttelt man",
+  "author": "",
+  "grid_size": 4,
+  "grid": "LFHAAMSNISDEKLCH",
+  "words": [
+    "MILCH",
+    "HAND",
+    "KISSEN",
+    "FLASCHE"
+  ],
+  "word_paths": [
+    [
+      5,
+      8,
+      13,
+      14,
+      15
+    ],
+    [
+      2,
+      3,
+      7,
+      10
+    ],
+    [
+      12,
+      8,
+      9,
+      6,
+      11,
+      7
+    ],
+    [
+      1,
+      0,
+      4,
+      9,
+      14,
+      15,
+      11
+    ]
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "title": "Tiere die Verben sind",
+  "author": "jos",
+  "grid_size": 5,
+  "grid": "LRRMHIFESAEGTKCIGEROTEBBB",
+  "words": [
+    "FLIEGE",
+    "ROBBE",
+    "HAMSTER",
+    "BOCK",
+    "TIGER"
+  ],
+  "word_paths": [
+    [
+      6,
+      0,
+      5,
+      10,
+      16,
+      17
+    ],
+    [
+      18,
+      19,
+      23,
+      22,
+      21
+    ],
+    [
+      4,
+      9,
+      3,
+      8,
+      12,
+      7,
+      1
+    ],
+    [
+      24,
+      19,
+      14,
+      13
+    ],
+    [
+      20,
+      15,
+      11,
+      7,
+      2
+    ]
+  ]
+}
