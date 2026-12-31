@@ -39,6 +39,15 @@ export function possible_next_positions(
     .concat(allowed_cells.filter((i) => grid[i] == 0));
 }
 
+function shuffleArray(array) {
+  for (var i = array.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var temp = array[i];
+    array[i] = array[j];
+    array[j] = temp;
+  }
+}
+
 export function recursive_grid_search(
   current_grid,
   words,
@@ -66,6 +75,8 @@ export function recursive_grid_search(
           free_pos.push(i);
         }
       }
+      shuffleArray(free_pos);
+      free_pos.ran;
     } else {
       free_pos = getAllIndexes(current_grid, WORD[letter_index]).concat(
         getAllIndexes(current_grid, 0),
