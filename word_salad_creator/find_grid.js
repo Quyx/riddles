@@ -24,7 +24,7 @@ function all_cells_around_pos(position, grid_size) {
   return all_pos.concat(row_above).concat(row_below).slice(1);
 }
 
-export function possible_next_positions(
+function possible_next_positions(
   position,
   letter,
   forbidden_positions,
@@ -48,7 +48,7 @@ function shuffleArray(array) {
   }
 }
 
-export function recursive_grid_search(
+function recursive_grid_search(
   current_grid,
   words,
   grid_size,
@@ -63,6 +63,7 @@ export function recursive_grid_search(
   if (number_cells_left > number_letters_left) return [false, false];
 
   const WORD = words[word_index];
+  const LETTER = WORD[letter_index];
   let free_pos = [];
   if (letter_index == 0) {
     // start new word
@@ -75,27 +76,25 @@ export function recursive_grid_search(
           free_pos.push(i);
         }
       }
-      free_pos.ran;
     } else {
-      free_pos = getAllIndexes(current_grid, WORD[letter_index]).concat(
+      free_pos = getAllIndexes(current_grid, LETTER).concat(
         getAllIndexes(current_grid, 0),
       );
     }
+    shuffleArray(free_pos);
   } else {
     // continue old word
-    free_pos = possible_next_positions(
-      last_placed_position,
-      WORD[letter_index],
-      positions_used_by_word,
-      current_grid,
-      cells_around_pos_lookup,
+    free_pos = cells_around_pos_lookup[last_placed_position].filter(
+      (pos) => !positions_used_by_word.includes(pos),
     );
+    free_pos = free_pos
+      .filter((pos) => current_grid[pos] == LETTER)
+      .concat(free_pos.filter((pos) => current_grid[pos] == 0));
   }
-  shuffleArray(free_pos);
   for (let i = 0; i < free_pos.length; i++) {
     const pos = free_pos[i];
     const pos_was_free = current_grid[pos] == 0;
-    current_grid[pos] = WORD[letter_index];
+    current_grid[pos] = LETTER;
     positions_used_by_word.push(pos);
     let next_letter_index =
       letter_index == WORD.length - 1 ? 0 : letter_index + 1;
@@ -116,7 +115,7 @@ export function recursive_grid_search(
         number_letters_left - 1,
         pos_was_free ? number_cells_left - 1 : number_cells_left,
         pos,
-        letter_index == 0 ? [] : positions_used_by_word,
+        next_letter_index == 0 ? [] : positions_used_by_word,
         next_word_index,
         next_letter_index,
         cells_around_pos_lookup,
@@ -135,7 +134,7 @@ export function recursive_grid_search(
   return [false, false];
 }
 
-export function find_grid_in_size(words, grid_size, cells_around_pos_lookup) {
+function find_grid_in_size(words, grid_size, cells_around_pos_lookup) {
   let grid = Array(grid_size * grid_size).fill(0);
   return recursive_grid_search(
     grid,
