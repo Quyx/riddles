@@ -150,6 +150,25 @@ body {
     margin: 0.1rem 0 1rem;
 }
 
+#riddle-timer {
+    font-weight: bold;
+    margin: 0.75rem 0;
+}
+
+#riddle-result {
+    margin: 1rem 0;
+}
+
+#riddle-result h3 {
+    color: #27864a;
+    font-size: 1.5rem;
+    margin: 0;
+}
+
+#share-status {
+    min-height: 1.25rem;
+}
+
 #riddle-grid {
     display: grid;
     gap: 0.08rem;

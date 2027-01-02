@@ -6,8 +6,14 @@ const author = document.getElementById("riddle-author");
 const gridElement = document.getElementById("riddle-grid");
 const wordLengths = document.getElementById("word-lengths");
 const selectionStatus = document.getElementById("selection-status");
+const timerElement = document.getElementById("riddle-timer");
+const resultElement = document.getElementById("riddle-result");
+const finalTimeElement = document.getElementById("riddle-final-time");
+const shareButton = document.getElementById("share-result");
+const shareStatus = document.getElementById("share-status");
 const svgNamespace = "http://www.w3.org/2000/svg";
 
+const pageStartedAt = performance.now();
 let currentLetters = [];
 let currentWords = [];
 let remainingUsesPerCell = [];
@@ -15,6 +21,11 @@ let selectedCells = [];
 let activePointerId = null;
 let pointerPosition = null;
 let selectionSvg;
+let currentRiddle;
+let riddleStartedAt = pageStartedAt;
+let timerInterval = null;
+let finalElapsedTime = null;
+let hasStartedFirstRiddle = false;
 
 async function fetchJson(url) {
   const response = await fetch(url);
@@ -109,6 +120,10 @@ function createRowElement(row, gridSize, currentLetters) {
 function renderRiddle(riddle) {
   validateRiddle(riddle);
 
+  currentRiddle = {
+    title: riddle.title,
+    author: riddle.author || "",
+  };
   currentLetters = Array.from(riddle.grid);
   currentWords = riddle.words
     .map((word, index) => ({
@@ -131,6 +146,10 @@ function renderRiddle(riddle) {
   title.textContent = riddle.title;
   author.textContent = riddle.author ? `by ${riddle.author}` : "";
   setSelectionStatus("");
+  resultElement.hidden = true;
+  shareStatus.textContent = "";
+  finalElapsedTime = null;
+  startTimer();
   // empty grid and words
   gridElement.replaceChildren();
   wordLengths.replaceChildren();
@@ -391,6 +410,37 @@ function revealWord(entry) {
       hitbox.disabled = true;
     }
   }
+  if (currentWords.every((word) => word.found)) finishRiddle();
+}
+
+function formatElapsedTime(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function updateTimer() {
+  timerElement.textContent = `Time: ${formatElapsedTime(performance.now() - riddleStartedAt)}`;
+}
+
+function startTimer() {
+  if (timerInterval !== null) clearInterval(timerInterval);
+  riddleStartedAt = hasStartedFirstRiddle ? performance.now() : pageStartedAt;
+  hasStartedFirstRiddle = true;
+  updateTimer();
+  timerInterval = setInterval(updateTimer, 1000);
+}
+
+function finishRiddle() {
+  finalElapsedTime = performance.now() - riddleStartedAt;
+  clearInterval(timerInterval);
+  timerInterval = null;
+  const formattedTime = formatElapsedTime(finalElapsedTime);
+  timerElement.textContent = `Time: ${formattedTime}`;
+  finalTimeElement.textContent = formattedTime;
+  setSelectionStatus("");
+  resultElement.hidden = false;
 }
 
 function revealNextLetter(entry) {
@@ -408,6 +458,20 @@ function revealNextLetter(entry) {
   );
   length.disabled = entry.revealedLetters === letters.length;
 }
+
+shareButton.addEventListener("click", async () => {
+  const authorText = currentRiddle.author ? ` by ${currentRiddle.author}` : "";
+  const resultText = `I solved "${currentRiddle.title}"${authorText} in ${formatElapsedTime(finalElapsedTime)}!`;
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error("Clipboard access is unavailable in this browser.");
+    }
+    await navigator.clipboard.writeText(resultText);
+    shareStatus.textContent = "Result copied to clipboard.";
+  } catch (error) {
+    shareStatus.textContent = `Unable to copy result: ${error.message}`;
+  }
+});
 
 gridElement.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !event.isPrimary) return;

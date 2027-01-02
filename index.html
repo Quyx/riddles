@@ -17,6 +17,15 @@
       <section id="riddle-details" hidden>
         <h2 id="riddle-title"></h2>
         <p id="riddle-author"></p>
+        <p id="riddle-timer" role="timer" aria-live="off"></p>
+        <div id="riddle-result" aria-live="polite" hidden>
+          <h3>Wuhuuu, super!</h3>
+          <p>Solved in <span id="riddle-final-time"></span></p>
+          <button id="share-result" class="primary-button" type="button">
+            Share result
+          </button>
+          <p id="share-status" role="status" aria-live="polite"></p>
+        </div>
         <p id="selection-status" role="status" aria-live="polite"></p>
         <div id="riddle-grid"></div>
         <ol id="word-lengths"></ol>
