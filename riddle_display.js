@@ -640,7 +640,7 @@ shareButton.addEventListener("click", async () => {
     }
     const hintCount = getHintCount();
     const resultText = [
-      "Wörternetz",
+      "Wörtergitter",
       `*${currentRiddle.title}*`,
       currentRiddle.author
         ? `(von ${currentRiddle.author})`

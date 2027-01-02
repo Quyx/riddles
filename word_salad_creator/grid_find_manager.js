@@ -23,7 +23,7 @@ function renderGrid(grid, gridSize) {
   gridElement.style.setProperty("--grid-size", gridSize);
   gridElement.setAttribute(
     "aria-label",
-    `Generated word salad grid, ${gridSize} by ${gridSize}`,
+    `${gridSize} mal ${gridSize} Wortgitter generiert`,
   );
 
   for (let row = 0; row < gridSize; row++) {
@@ -62,7 +62,7 @@ function stopSearch(worker = activeWorker) {
 function createRiddleData() {
   const title = titleInput.value.trim();
   if (!title) {
-    statusMessage.textContent = "Enter a title for this riddle.";
+    statusMessage.textContent = "Gib einen Titel für dein Rätsel an.";
     titleInput.focus();
     return null;
   }
@@ -129,17 +129,18 @@ form.addEventListener("submit", (event) => {
 
   if (words.length === 0) {
     statusMessage.style.color = "red";
-    statusMessage.textContent = "Enter at least one word.";
+    statusMessage.textContent = "Gib mindestens ein Wort ein.";
     return;
   }
   if (words.some((word) => !/^[A-Z]+$/.test(word))) {
     statusMessage.style.color = "red";
-    statusMessage.textContent = "Words can contain letters A-Z only.";
+    statusMessage.textContent =
+      "Wörter dürfen nur die Buchstaben A-Z enthalten.";
     return;
   }
   if (!titleInput.value.trim()) {
     statusMessage.style.color = "red";
-    statusMessage.textContent = "Enter a title for this riddle.";
+    statusMessage.textContent = "Gib einen Titel für dein Rätsel an.";
     titleInput.focus();
     return;
   }
@@ -149,7 +150,8 @@ form.addEventListener("submit", (event) => {
   wordInput.disabled = true;
   cancelButton.hidden = false;
   statusMessage.style.color = "black";
-  statusMessage.textContent = "Searching for a grid";
+  statusMessage.textContent =
+    "Die Seite nicht schließen. Nach Gitter wird gesucht";
   statusMessage.classList.add("is-searching");
 
   let worker;
@@ -163,7 +165,7 @@ form.addEventListener("submit", (event) => {
       if (worker !== activeWorker) return;
       stopSearch(worker);
       if (!data.grid) {
-        statusMessage.textContent = "No grid could be found for those words.";
+        statusMessage.textContent = "Konnte kein passendes Gitter finden.";
         return;
       }
 
@@ -181,21 +183,21 @@ form.addEventListener("submit", (event) => {
         wordsList.append(item);
       }
       resultSection.hidden = false;
-      statusMessage.textContent = `Found a ${data.gridSize} by ${data.gridSize} grid.`;
+      statusMessage.textContent = `${data.gridSize} mal ${data.gridSize} Gitter gefunden.`;
     });
     /** Report worker failures and restore the form. */
     worker.addEventListener("error", (event) => {
       if (worker !== activeWorker) return;
       event.preventDefault();
       stopSearch(worker);
-      statusMessage.textContent = `Grid search failed: ${event.message || "An unexpected worker error occurred."}`;
+      statusMessage.textContent = `Gittersuche fehlgeschagen: ${event.message || "Ein unbekannter Fehler ist aufgetreten."}`;
     });
     /** Report unreadable worker messages. */
     worker.addEventListener("messageerror", () => {
       if (worker !== activeWorker) return;
       stopSearch(worker);
       statusMessage.textContent =
-        "Grid search returned data that could not be read.";
+        "Etwas ist schiefgelaufen. Gittersuche gab Daten zurück, die nicht richtig interpretiert werden können.";
     });
     worker.postMessage({ words });
   } catch (error) {
@@ -206,7 +208,7 @@ form.addEventListener("submit", (event) => {
     }
     cancelButton.hidden = true;
     statusMessage.classList.remove("is-searching");
-    statusMessage.textContent = `Unable to start grid search: ${error.message}`;
+    statusMessage.textContent = `Konnte Gittersuche nicht starten: ${error.message}`;
   }
 });
 
@@ -215,7 +217,7 @@ form.addEventListener("submit", (event) => {
 cancelButton.addEventListener("click", () => {
   if (!activeWorker) return;
   stopSearch();
-  statusMessage.textContent = "Grid search cancelled.";
+  statusMessage.textContent = "Gittersuche abgebrochen.";
 });
 
 /** Invalidate a generated solution when the word list changes.
@@ -225,7 +227,8 @@ wordInput.addEventListener("input", () => {
   currentSolution = null;
   resultSection.hidden = true;
   shareControls.hidden = true;
-  statusMessage.textContent = "Words changed. Find a new grid before saving.";
+  statusMessage.textContent =
+    "Die Wörter haben sich geändert. Suche ein neues Gitter vor dem Speichern.";
 });
 
 /** Hide stale share links when riddle details change.
@@ -255,7 +258,7 @@ document.getElementById("download-riddle").addEventListener("click", () => {
   downloadLink.click();
   downloadLink.remove();
   window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-  statusMessage.textContent = "Riddle JSON downloaded.";
+  statusMessage.textContent = "Rätsel JSON heruntergeladen.";
 });
 
 /** Build a share URL from the current riddle data.
@@ -270,7 +273,7 @@ document.getElementById("create-share-link").addEventListener("click", () => {
   shareLinkInput.value = shareUrl.href;
   shareControls.hidden = false;
   shareStatus.textContent =
-    "The link contains the complete riddle data. Long riddles may create long links.";
+    "Der Link enthält alle Daten des Rätsels, darum können die Links schnell groß werden.";
 });
 
 /** Copy the share URL, or select it for manual copying.
@@ -280,9 +283,9 @@ document
   .addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(shareLinkInput.value);
-      shareStatus.textContent = "Share link copied.";
+      shareStatus.textContent = "Link kopiert.";
     } catch (error) {
-      shareStatus.textContent = `Unable to copy the link: ${error.message} Select and copy the link above.`;
+      shareStatus.textContent = `Konnte Link nicht kopieren: ${error.message}  Markiere den Linktext und kopiere manuell.`;
       shareLinkInput.focus();
       shareLinkInput.select();
     }
