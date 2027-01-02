@@ -57,6 +57,7 @@ body {
 }
 
 #creator-form input,
+#creator-form textarea,
 #creator-words {
     border: 1px solid #888;
     border-radius: 0.4rem;
