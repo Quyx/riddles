@@ -115,6 +115,7 @@ function renderRiddle(riddle) {
       word: word.toUpperCase(),
       path: riddle.word_paths[index],
       found: false,
+      revealedLetters: 0,
     }))
     .sort((first, second) => first.word.localeCompare(second.word));
   remainingUsesPerCell = Array(riddle.grid_size ** 2).fill(0);
@@ -152,14 +153,15 @@ function renderRiddle(riddle) {
     answer.className = "word-answer";
     answer.setAttribute("aria-hidden", "true");
     answer.textContent = entry.word;
-    const length = document.createElement("span");
+    const length = document.createElement("button");
     length.className = "word-length";
-    length.setAttribute("role", "img");
+    length.type = "button";
     length.setAttribute(
       "aria-label",
-      `${Array.from(entry.word).length} letters`,
+      `Reveal a letter from the ${Array.from(entry.word).length}-letter word`,
     );
     length.textContent = Array.from(entry.word).length;
+    length.addEventListener("click", () => revealNextLetter(entry));
     clue.append(answer, length);
     wordLengths.append(clue);
     entry.clueElement = wordLengths.children[index];
@@ -389,6 +391,22 @@ function revealWord(entry) {
       hitbox.disabled = true;
     }
   }
+}
+
+function revealNextLetter(entry) {
+  if (entry.found) return;
+
+  const letters = Array.from(entry.word);
+  entry.revealedLetters = Math.min(entry.revealedLetters + 1, letters.length);
+  const length = entry.clueElement.querySelector(".word-length");
+  length.textContent =
+    letters.slice(0, entry.revealedLetters).join("") +
+    "_".repeat(letters.length - entry.revealedLetters);
+  length.setAttribute(
+    "aria-label",
+    `${entry.revealedLetters} of ${letters.length} letters revealed`,
+  );
+  length.disabled = entry.revealedLetters === letters.length;
 }
 
 gridElement.addEventListener("pointerdown", (event) => {
