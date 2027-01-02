@@ -1,17 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Word Salad Jose</title>
+    <title>Wörternetz</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <main>
-      <h1>Word Salad Jose</h1>
-      <a class="action-link" href="word_salad_creator/">Create a Word Salad</a>
+      <h1>Wörternetz</h1>
+      <a class="action-link" href="word_salad_creator/"
+        >Erstelle dein eigenes Wörternetz</a
+      >
       <select id="riddle-select" aria-label="Choose a riddle" disabled>
-        <option>Loading riddles...</option>
+        <option>Rätsel werden geladen...</option>
       </select>
       <p id="riddle-status" role="status" aria-live="polite"></p>
       <section id="riddle-details" hidden>
@@ -19,10 +21,13 @@
         <p id="riddle-author"></p>
         <p id="riddle-timer" role="timer" aria-live="off"></p>
         <div id="riddle-result" aria-live="polite" hidden>
-          <h3>Wuhuuu, super!</h3>
-          <p>Solved in <span id="riddle-final-time"></span></p>
+          <h3>Gelöst!</h3>
+          <p>
+            Prima :). Du hast insgesamt
+            <span id="riddle-final-time"></span> gebraucht
+          </p>
           <button id="share-result" class="primary-button" type="button">
-            Share result
+            Teile dein Ergebnis
           </button>
           <p id="share-status" role="status" aria-live="polite"></p>
         </div>
@@ -31,10 +36,10 @@
         <ol id="word-lengths"></ol>
         <div id="riddle-actions">
           <button id="export-riddle" class="primary-button" type="button">
-            Export riddle
+            Rätsel herunterladen
           </button>
           <button id="share-riddle" class="primary-button" type="button">
-            Share riddle
+            Rätsel teilen
           </button>
         </div>
         <p id="riddle-action-status" role="status" aria-live="polite"></p>

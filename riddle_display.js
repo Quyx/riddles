@@ -37,7 +37,7 @@ let hasStartedFirstRiddle = false;
 async function fetchJson(url) {
   const response = await fetch(url);
   if (!response.ok) {
-    throw new Error(`Could not load ${url}: ${response.status}`);
+    throw new Error(`Konnte ${url} nicht laden: ${response.status}`);
   }
   return response.json();
 }
@@ -103,11 +103,11 @@ function exportRiddle() {
     downloadLink.click();
     downloadLink.remove();
     window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
-    riddleActionStatus.textContent = "Riddle JSON downloaded.";
+    riddleActionStatus.textContent = "Rätsel heruntergeladen.";
   } catch (error) {
     downloadLink?.remove();
     if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-    riddleActionStatus.textContent = `Unable to export riddle: ${error.message}`;
+    riddleActionStatus.textContent = `Rätsel konnte nicht heruntergeladen werden: ${error.message}`;
   }
 }
 
@@ -132,23 +132,25 @@ function decodeSharedRiddle() {
  */
 function validateRiddle(riddle) {
   if (typeof riddle.title !== "string")
-    throw new Error("Riddle has an invalid title.");
+    throw new Error("Titel des Rätsels nicht gültig.");
   if (!Number.isInteger(riddle.grid_size) || riddle.grid_size < 1)
-    throw new Error("Riddle has an invalid grid size.");
+    throw new Error("Gittergröße des Rätsels nicht gültig.");
   if (typeof riddle.grid !== "string")
-    throw new Error("Riddle has an invalid grid.");
+    throw new Error("Gitter des Rätsels nicht gültig.");
   if (Array.from(riddle.grid).length !== riddle.grid_size * riddle.grid_size)
-    throw new Error("Given grid does not fit the given grid size.");
+    throw new Error(
+      "Gitter des Rätsels passt nicht zu angegebenen Gittergröße.",
+    );
   if (
     !Array.isArray(riddle.words) ||
     !riddle.words.every((word) => typeof word === "string")
   )
-    throw new Error("Solution words have an invalid format.");
+    throw new Error("Lösungswörter haben ein ungültiges Format.");
   if (
     !Array.isArray(riddle.word_paths) ||
     riddle.word_paths.length !== riddle.words.length
   )
-    throw new Error("Invalid solution given");
+    throw new Error("Rätsel hat ungültige Lösung");
 
   const letters = Array.from(riddle.grid);
   for (const [wordIndex, word] of riddle.words.entries()) {
@@ -170,7 +172,7 @@ function validateRiddle(riddle) {
         .join("")
         .toLocaleUpperCase() !== Array.from(word).join("").toLocaleUpperCase() // path is correct
     ) {
-      throw new Error(`Riddle data has an invalid path for "${word}".`);
+      throw new Error(`Rätsel hat eine ungültige Lösung für: "${word}".`);
     }
   }
 }
@@ -271,7 +273,7 @@ function renderRiddle(riddle) {
     length.type = "button";
     length.setAttribute(
       "aria-label",
-      `Reveal a letter from the ${Array.from(entry.word).length}-letter word`,
+      `Decke einen Buchstab dieses ${Array.from(entry.word).length}-buchstabigen Wortes auf.`,
     );
     length.textContent = Array.from(entry.word).length;
     length.addEventListener("click", () => revealNextLetter(entry));
@@ -506,15 +508,15 @@ function finishSelection() {
     );
 
     if (alreadyFound) {
-      setSelectionStatus("Already found");
+      setSelectionStatus("Bereits gefunden.");
     } else if (matchingWord) {
       matchingWord.found = true;
-      setSelectionStatus("Correct");
+      setSelectionStatus("Korrekt!");
       revealWord(matchingWord);
       clearSelection();
       return;
     } else {
-      setSelectionStatus("Not found");
+      setSelectionStatus("Nicht Teil der Lösung.");
     }
   }
 
@@ -553,13 +555,13 @@ function formatElapsedTime(milliseconds) {
   const totalSeconds = Math.floor(milliseconds / 1000);
   const seconds = totalSeconds % 60;
   const minutes = Math.floor(totalSeconds / 60);
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  return `${String(minutes).padStart(2, "0")}m ${String(seconds).padStart(2, "0")}s`;
 }
 
 /** Refresh the visible elapsed time.
  */
 function updateTimer() {
-  timerElement.textContent = `Time: ${formatElapsedTime(performance.now() - riddleStartedAt)}`;
+  timerElement.textContent = `Zeit: ${formatElapsedTime(performance.now() - riddleStartedAt)}`;
 }
 
 /** Start or restart the clock for the active riddle.
@@ -579,7 +581,7 @@ function finishRiddle() {
   clearInterval(timerInterval);
   timerInterval = null;
   const formattedTime = formatElapsedTime(finalElapsedTime);
-  timerElement.textContent = `Time: ${formattedTime}`;
+  timerElement.textContent = `Zeit: ${formattedTime}`;
   finalTimeElement.textContent = formattedTime;
   setSelectionStatus("");
   resultElement.hidden = false;
@@ -620,7 +622,7 @@ function revealNextLetter(entry) {
     "_".repeat(letters.length - entry.revealedLetters);
   length.setAttribute(
     "aria-label",
-    `${entry.revealedLetters} of ${letters.length} letters revealed`,
+    `${entry.revealedLetters} von ${letters.length} Buchstaben aufgedeckt`,
   );
   length.disabled = entry.revealedLetters === letters.length;
 }
@@ -632,23 +634,27 @@ shareButton.addEventListener("click", async () => {
 
   try {
     if (!navigator.clipboard?.writeText) {
-      throw new Error("Clipboard access is unavailable in this browser.");
+      throw new Error(
+        "Zugriff auf Zwischenablage verweigert oder nicht möglich.",
+      );
     }
     const hintCount = getHintCount();
     const resultText = [
-      "Word Salad",
+      "Wörternetz",
       `*${currentRiddle.title}*`,
-      `(by ${currentRiddle.author || "unknown author"})`,
-      `solved in ⌛${formatShareDuration(finalElapsedTime)}, ` +
-        `❓${hintCount} hint${hintCount === 1 ? "" : "s"} used`,
+      currentRiddle.author
+        ? `(von ${currentRiddle.author})`
+        : "(kein Autor angegeben)",
+      `gelöst in ⌛${formatShareDuration(finalElapsedTime)}, ` +
+        `❓${hintCount} Hinweis${hintCount === 1 ? "" : "e"} benutzt`,
       "",
-      "Try it yourself!",
+      "Versuche es selbst!",
       createRiddleShareLink(currentRiddle),
     ].join("\n");
     await navigator.clipboard.writeText(resultText);
-    shareStatus.textContent = "Result copied to clipboard.";
+    shareStatus.textContent = "Ergebnis in Zwischenablage kopiert.";
   } catch (error) {
-    shareStatus.textContent = `Unable to copy result: ${error.message}`;
+    shareStatus.textContent = `Konnte Ergebnis nicht kopieren: ${error.message}`;
   }
 });
 
@@ -663,12 +669,14 @@ shareRiddleButton.addEventListener("click", async () => {
 
   try {
     if (!navigator.clipboard?.writeText) {
-      throw new Error("Clipboard access is unavailable in this browser.");
+      throw new Error(
+        "Zugriff auf Zwischenablage verweigert oder nicht möglich.",
+      );
     }
     await navigator.clipboard.writeText(createRiddleShareLink(currentRiddle));
-    riddleActionStatus.textContent = "Share link copied.";
+    riddleActionStatus.textContent = "Link kopiert.";
   } catch (error) {
-    riddleActionStatus.textContent = `Unable to copy share link: ${error.message}`;
+    riddleActionStatus.textContent = `Konnte Link nicht kopieren: ${error.message}`;
   }
 });
 
@@ -733,7 +741,7 @@ window.addEventListener("resize", updateSelectionLine);
  * @param {string} fileName
  */
 async function showRiddle(fileName) {
-  statusMessage.textContent = "Loading riddle...";
+  statusMessage.textContent = "Rätsel wird geladen...";
   details.hidden = true;
 
   try {
@@ -741,7 +749,7 @@ async function showRiddle(fileName) {
     renderRiddle(riddle);
     statusMessage.textContent = "";
   } catch (error) {
-    statusMessage.textContent = `Unable to display riddle: ${error.message}`;
+    statusMessage.textContent = `Konnte Rätsel nicht laden: ${error.message}`;
   }
 }
 
@@ -760,13 +768,24 @@ async function loadRiddles() {
   try {
     const catalog = await fetchJson("./salads/index.json");
     if (!Array.isArray(catalog.riddles) || catalog.riddles.length === 0) {
-      throw new Error("The riddle catalog is empty or invalid.");
+      throw new Error("Rätsel Katalog ist leer oder falsch formatiert.");
     }
 
     riddleSelect.replaceChildren();
+    const placeHolder = new Option(
+      "Spiele ein Rätsel aus dem Katalog",
+      "",
+      true,
+      true,
+    );
+    placeHolder.disabled = true;
+    placeHolder.hidden = true;
+    riddleSelect.append(placeHolder);
     for (const fileName of catalog.riddles) {
       if (typeof fileName !== "string" || !fileName.endsWith(".json")) {
-        throw new Error("The riddle catalog contains an invalid filename.");
+        throw new Error(
+          "Der Rätsel Katalog beinhaltet einen falschen Dateinamen.",
+        );
       }
       const option = document.createElement("option");
       const riddle = await fetchJson(
@@ -790,8 +809,8 @@ async function loadRiddles() {
     try {
       renderRiddle(sharedLink.riddle);
       statusMessage.textContent = catalogError
-        ? `Loaded shared riddle. Unable to load the riddle list: ${catalogError.message}`
-        : "Loaded shared riddle.";
+        ? `Geteiltes Rätsel wurde geladen. Konnte Rätsel Katalog nicht laden: ${catalogError.message}`
+        : "Geteiltes Rätsel wurde geladen.";
       return;
     } catch (error) {
       sharedError = error;
@@ -799,13 +818,13 @@ async function loadRiddles() {
   }
 
   if (!catalogError) {
-    await showRiddle(riddleSelect.value);
+    //await showRiddle(riddleSelect.value);
   } else {
-    statusMessage.textContent = `Unable to load riddles: ${catalogError.message}`;
+    statusMessage.textContent = `Konnte Rätsel nicht laden: ${catalogError.message}`;
   }
 
   if (sharedError) {
-    statusMessage.textContent = `Unable to load shared riddle: ${sharedError.message}`;
+    statusMessage.textContent = `Konnte geteiltes Rätsel nicht laden: ${sharedError.message}`;
   }
 }
 
