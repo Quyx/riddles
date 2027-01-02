@@ -14,6 +14,10 @@ const shareStatus = document.getElementById("share-status");
 let activeWorker = null;
 let currentSolution = null;
 
+/** Render the generated letters as accessible grid rows.
+ * @param {string[]} grid
+ * @param {number} gridSize
+ */
 function renderGrid(grid, gridSize) {
   gridElement.replaceChildren();
   gridElement.style.setProperty("--grid-size", gridSize);
@@ -39,6 +43,9 @@ function renderGrid(grid, gridSize) {
   }
 }
 
+/** Stop the active worker and restore form controls.
+ * @param {Worker} worker
+ */
 function stopSearch(worker = activeWorker) {
   if (!worker || worker !== activeWorker) return;
   activeWorker = null;
@@ -49,6 +56,9 @@ function stopSearch(worker = activeWorker) {
   cancelButton.hidden = true;
 }
 
+/** Build the riddle data from form fields and the current solution.
+ * @returns {object | null}
+ */
 function createRiddleData() {
   const title = titleInput.value.trim();
   if (!title) {
@@ -67,12 +77,18 @@ function createRiddleData() {
   };
 }
 
+/** Encode riddle JSON as URL-safe base64.
+ * @param {object} riddle
+ * @returns {string}
+ */
 function encodeRiddle(riddle) {
   const bytes = new TextEncoder().encode(JSON.stringify(riddle));
   let binary = "";
   const chunkSize = 0x8000;
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, offset + chunkSize),
+    );
   }
   return btoa(binary)
     .replaceAll("+", "-")
@@ -80,6 +96,10 @@ function encodeRiddle(riddle) {
     .replace(/=+$/, "");
 }
 
+/** Turn a title into a safe download filename.
+ * @param {string} title
+ * @returns {string}
+ */
 function getSafeFilename(title) {
   return (
     title
@@ -89,6 +109,8 @@ function getSafeFilename(title) {
   );
 }
 
+/** Validate the word list and start a grid search.
+ */
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (activeWorker) return;
@@ -106,14 +128,17 @@ form.addEventListener("submit", (event) => {
     .map((word) => word.toUpperCase());
 
   if (words.length === 0) {
+    statusMessage.style.color = "red";
     statusMessage.textContent = "Enter at least one word.";
     return;
   }
   if (words.some((word) => !/^[A-Z]+$/.test(word))) {
+    statusMessage.style.color = "red";
     statusMessage.textContent = "Words can contain letters A-Z only.";
     return;
   }
   if (!titleInput.value.trim()) {
+    statusMessage.style.color = "red";
     statusMessage.textContent = "Enter a title for this riddle.";
     titleInput.focus();
     return;
@@ -123,6 +148,7 @@ form.addEventListener("submit", (event) => {
   submitButton.disabled = true;
   wordInput.disabled = true;
   cancelButton.hidden = false;
+  statusMessage.style.color = "black";
   statusMessage.textContent = "Searching for a grid";
   statusMessage.classList.add("is-searching");
 
@@ -132,6 +158,7 @@ form.addEventListener("submit", (event) => {
       type: "module",
     });
     activeWorker = worker;
+    /** Save and display a successful search result. */
     worker.addEventListener("message", ({ data }) => {
       if (worker !== activeWorker) return;
       stopSearch(worker);
@@ -156,16 +183,19 @@ form.addEventListener("submit", (event) => {
       resultSection.hidden = false;
       statusMessage.textContent = `Found a ${data.gridSize} by ${data.gridSize} grid.`;
     });
+    /** Report worker failures and restore the form. */
     worker.addEventListener("error", (event) => {
       if (worker !== activeWorker) return;
       event.preventDefault();
       stopSearch(worker);
       statusMessage.textContent = `Grid search failed: ${event.message || "An unexpected worker error occurred."}`;
     });
+    /** Report unreadable worker messages. */
     worker.addEventListener("messageerror", () => {
       if (worker !== activeWorker) return;
       stopSearch(worker);
-      statusMessage.textContent = "Grid search returned data that could not be read.";
+      statusMessage.textContent =
+        "Grid search returned data that could not be read.";
     });
     worker.postMessage({ words });
   } catch (error) {
@@ -180,12 +210,16 @@ form.addEventListener("submit", (event) => {
   }
 });
 
+/** Cancel the active grid search.
+ */
 cancelButton.addEventListener("click", () => {
   if (!activeWorker) return;
   stopSearch();
   statusMessage.textContent = "Grid search cancelled.";
 });
 
+/** Invalidate a generated solution when the word list changes.
+ */
 wordInput.addEventListener("input", () => {
   if (!currentSolution) return;
   currentSolution = null;
@@ -194,6 +228,8 @@ wordInput.addEventListener("input", () => {
   statusMessage.textContent = "Words changed. Find a new grid before saving.";
 });
 
+/** Hide stale share links when riddle details change.
+ */
 for (const input of [titleInput, authorInput]) {
   input.addEventListener("input", () => {
     shareControls.hidden = true;
@@ -201,6 +237,8 @@ for (const input of [titleInput, authorInput]) {
   });
 }
 
+/** Download the current riddle as JSON.
+ */
 document.getElementById("download-riddle").addEventListener("click", () => {
   if (!currentSolution) return;
   const riddle = createRiddleData();
@@ -220,30 +258,36 @@ document.getElementById("download-riddle").addEventListener("click", () => {
   statusMessage.textContent = "Riddle JSON downloaded.";
 });
 
-document
-  .getElementById("create-share-link")
-  .addEventListener("click", () => {
-    if (!currentSolution) return;
-    const riddle = createRiddleData();
-    if (!riddle) return;
+/** Build a share URL from the current riddle data.
+ */
+document.getElementById("create-share-link").addEventListener("click", () => {
+  if (!currentSolution) return;
+  const riddle = createRiddleData();
+  if (!riddle) return;
 
-    const shareUrl = new URL("../", window.location.href);
-    shareUrl.hash = `riddle=${encodeRiddle(riddle)}`;
-    shareLinkInput.value = shareUrl.href;
-    shareControls.hidden = false;
-    shareStatus.textContent =
-      "The link contains the complete riddle data. Long riddles may create long links.";
-  });
-
-document.getElementById("copy-share-link").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(shareLinkInput.value);
-    shareStatus.textContent = "Share link copied.";
-  } catch (error) {
-    shareStatus.textContent = `Unable to copy the link: ${error.message} Select and copy the link above.`;
-    shareLinkInput.focus();
-    shareLinkInput.select();
-  }
+  const shareUrl = new URL("../", window.location.href);
+  shareUrl.hash = `riddle=${encodeRiddle(riddle)}`;
+  shareLinkInput.value = shareUrl.href;
+  shareControls.hidden = false;
+  shareStatus.textContent =
+    "The link contains the complete riddle data. Long riddles may create long links.";
 });
 
+/** Copy the share URL, or select it for manual copying.
+ */
+document
+  .getElementById("copy-share-link")
+  .addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(shareLinkInput.value);
+      shareStatus.textContent = "Share link copied.";
+    } catch (error) {
+      shareStatus.textContent = `Unable to copy the link: ${error.message} Select and copy the link above.`;
+      shareLinkInput.focus();
+      shareLinkInput.select();
+    }
+  });
+
+/** Stop any running search when leaving the page.
+ */
 window.addEventListener("pagehide", () => stopSearch());

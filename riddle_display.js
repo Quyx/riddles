@@ -27,6 +27,10 @@ let timerInterval = null;
 let finalElapsedTime = null;
 let hasStartedFirstRiddle = false;
 
+/** Fetch JSON and reject failed responses.
+ * @param {string} url
+ * @returns {Promise<unknown>}
+ */
 async function fetchJson(url) {
   const response = await fetch(url);
   if (!response.ok) {
@@ -35,6 +39,9 @@ async function fetchJson(url) {
   return response.json();
 }
 
+/** Decode riddle data from the URL fragment.
+ * @returns {{ present: boolean, riddle: object | null }}
+ */
 function decodeSharedRiddle() {
   const encoded = new URLSearchParams(location.hash.slice(1)).get("riddle");
   if (encoded === null) return { present: false, riddle: null };
@@ -48,6 +55,9 @@ function decodeSharedRiddle() {
   };
 }
 
+/** Validate riddle fields and every word path.
+ * @param {object} riddle
+ */
 function validateRiddle(riddle) {
   if (typeof riddle.title !== "string")
     throw new Error("Riddle has an invalid title.");
@@ -93,6 +103,11 @@ function validateRiddle(riddle) {
   }
 }
 
+/** Create one selectable grid cell.
+ * @param {number} position
+ * @param {string} letter
+ * @returns {HTMLDivElement}
+ */
 function createCellElement(position, letter) {
   const cell = document.createElement("div");
   cell.className = "riddle-cell";
@@ -106,6 +121,12 @@ function createCellElement(position, letter) {
   return cell;
 }
 
+/** Build a row of grid cells.
+ * @param {number} row
+ * @param {number} gridSize
+ * @param {string[]} currentLetters
+ * @returns {HTMLDivElement}
+ */
 function createRowElement(row, gridSize, currentLetters) {
   const rowElement = document.createElement("div");
   rowElement.className = "riddle-row";
@@ -117,6 +138,9 @@ function createRowElement(row, gridSize, currentLetters) {
   return rowElement;
 }
 
+/** Reset game state and render a riddle.
+ * @param {object} riddle
+ */
 function renderRiddle(riddle) {
   validateRiddle(riddle);
 
@@ -189,6 +213,9 @@ function renderRiddle(riddle) {
   details.hidden = false;
 }
 
+/** Update the selection feedback text and state class.
+ * @param {string} message
+ */
 function setSelectionStatus(message) {
   selectionStatus.textContent = message;
   selectionStatus.className = message
@@ -196,12 +223,22 @@ function setSelectionStatus(message) {
     : "";
 }
 
+/** Find a grid letter under a pointer position.
+ * @param {number} x
+ * @param {number} y
+ * @returns {HTMLButtonElement | null}
+ */
 function getHitboxAtPoint(x, y) {
   const element = document.elementFromPoint(x, y);
   const hitbox = element?.closest(".letter-hitbox");
   return hitbox && gridElement.contains(hitbox) ? hitbox : null;
 }
 
+/** Check if two grid positions touch, including diagonals.
+ * @param {number} firstPosition
+ * @param {number} secondPosition
+ * @returns {boolean}
+ */
 function isAdjacent(firstPosition, secondPosition) {
   const gridSize = Math.sqrt(currentLetters.length);
   const rowDifference = Math.abs(
@@ -214,6 +251,10 @@ function isAdjacent(firstPosition, secondPosition) {
   return rowDifference <= 1 && columnDifference <= 1;
 }
 
+/** Get the gradient color for a selected letter index.
+ * @param {number} letterIndex
+ * @returns {string}
+ */
 function selectionColorAt(letterIndex) {
   const stops = [
     { letter: 0, color: [76, 175, 80] },
@@ -236,6 +277,8 @@ function selectionColorAt(letterIndex) {
   return `rgb(${color.join(", ")})`;
 }
 
+/** Redraw the selected path and active pointer line.
+ */
 function updateSelectionLine() {
   if (!selectionSvg) return;
 
@@ -312,6 +355,10 @@ function updateSelectionLine() {
   }
 }
 
+/** Add or undo one cell in the current selection.
+ * @param {HTMLButtonElement | null} hitbox
+ * @returns {boolean} whether the selection changed
+ */
 function extendSelection(hitbox) {
   if (!hitbox || hitbox.disabled) return false;
 
@@ -332,15 +379,25 @@ function extendSelection(hitbox) {
   return true;
 }
 
+/** Remove all selected cells and redraw the path.
+ */
 function clearSelection() {
   selectedCells = [];
   updateSelectionLine();
 }
 
+/** Keep the selected path through the given cell.
+ * @param {number} index
+ */
 function truncateSelectionAt(index) {
   selectedCells = selectedCells.slice(0, index + 1);
 }
 
+/** Compare two grid paths in order.
+ * @param {number[]} first
+ * @param {number[]} second
+ * @returns {boolean}
+ */
 function samePath(first, second) {
   return (
     first.length === second.length &&
@@ -348,6 +405,8 @@ function samePath(first, second) {
   );
 }
 
+/** Check a completed pointer path against the remaining words.
+ */
 function finishSelection() {
   activePointerId = null;
   pointerPosition = null;
@@ -392,6 +451,9 @@ function finishSelection() {
   updateSelectionLine();
 }
 
+/** Mark a found word and release cells no longer used by other words.
+ * @param {object} entry
+ */
 function revealWord(entry) {
   entry.clueElement.classList.add("is-found");
   entry.clueElement
@@ -413,6 +475,10 @@ function revealWord(entry) {
   if (currentWords.every((word) => word.found)) finishRiddle();
 }
 
+/** Format elapsed milliseconds as minutes and seconds.
+ * @param {number} milliseconds
+ * @returns {string}
+ */
 function formatElapsedTime(milliseconds) {
   const totalSeconds = Math.floor(milliseconds / 1000);
   const seconds = totalSeconds % 60;
@@ -420,10 +486,14 @@ function formatElapsedTime(milliseconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+/** Refresh the visible elapsed time.
+ */
 function updateTimer() {
   timerElement.textContent = `Time: ${formatElapsedTime(performance.now() - riddleStartedAt)}`;
 }
 
+/** Start or restart the clock for the active riddle.
+ */
 function startTimer() {
   if (timerInterval !== null) clearInterval(timerInterval);
   riddleStartedAt = hasStartedFirstRiddle ? performance.now() : pageStartedAt;
@@ -432,6 +502,8 @@ function startTimer() {
   timerInterval = setInterval(updateTimer, 1000);
 }
 
+/** Freeze the clock and show the completion result.
+ */
 function finishRiddle() {
   finalElapsedTime = performance.now() - riddleStartedAt;
   clearInterval(timerInterval);
@@ -443,6 +515,9 @@ function finishRiddle() {
   resultElement.hidden = false;
 }
 
+/** Reveal one more letter in a word clue.
+ * @param {object} entry
+ */
 function revealNextLetter(entry) {
   if (entry.found) return;
 
@@ -459,9 +534,14 @@ function revealNextLetter(entry) {
   length.disabled = entry.revealedLetters === letters.length;
 }
 
+/** Copy the completed result details to the clipboard.
+ */
 shareButton.addEventListener("click", async () => {
-  const authorText = currentRiddle.author ? ` by ${currentRiddle.author}` : "";
-  const resultText = `I solved "${currentRiddle.title}"${authorText} in ${formatElapsedTime(finalElapsedTime)}!`;
+  const resultText = [
+    `I solved "${currentRiddle.title}"`,
+    `by ${currentRiddle.author || "unknown author"}`,
+    `in ${formatElapsedTime(finalElapsedTime)}!`,
+  ].join(" ");
   try {
     if (!navigator.clipboard?.writeText) {
       throw new Error("Clipboard access is unavailable in this browser.");
@@ -473,6 +553,8 @@ shareButton.addEventListener("click", async () => {
   }
 });
 
+/** Begin dragging a path from the letter under the pointer.
+ */
 gridElement.addEventListener("pointerdown", (event) => {
   if (event.button !== 0 || !event.isPrimary) return;
   const hitbox = getHitboxAtPoint(event.clientX, event.clientY);
@@ -496,6 +578,8 @@ gridElement.addEventListener("pointerdown", (event) => {
   updateSelectionLine();
 });
 
+/** Extend the path as the pointer crosses letter cells.
+ */
 gridElement.addEventListener("pointermove", (event) => {
   if (event.pointerId !== activePointerId) return;
   pointerPosition = { x: event.clientX, y: event.clientY };
@@ -503,10 +587,14 @@ gridElement.addEventListener("pointermove", (event) => {
   updateSelectionLine();
 });
 
+/** Validate the selected path when the pointer is released.
+ */
 gridElement.addEventListener("pointerup", (event) => {
   if (event.pointerId === activePointerId) finishSelection();
 });
 
+/** Clear transient pointer state after an interrupted gesture.
+ */
 gridElement.addEventListener("pointercancel", (event) => {
   if (event.pointerId !== activePointerId) return;
   activePointerId = null;
@@ -518,8 +606,13 @@ gridElement.addEventListener("pointercancel", (event) => {
   }
 });
 
+/** Keep the selection overlay aligned after resizing.
+ */
 window.addEventListener("resize", updateSelectionLine);
 
+/** Load and display one catalog riddle.
+ * @param {string} fileName
+ */
 async function showRiddle(fileName) {
   statusMessage.textContent = "Loading riddle...";
   details.hidden = true;
@@ -533,6 +626,8 @@ async function showRiddle(fileName) {
   }
 }
 
+/** Load the catalog, then display a shared or selected riddle.
+ */
 async function loadRiddles() {
   let sharedLink = { present: false, riddle: null };
   let sharedError = null;
@@ -564,6 +659,7 @@ async function loadRiddles() {
     }
 
     riddleSelect.disabled = false;
+    /** Display the newly selected catalog riddle. */
     riddleSelect.addEventListener("change", () => {
       showRiddle(riddleSelect.value);
     });

@@ -1,3 +1,8 @@
+/** Find every index containing a value.
+ * @param {unknown[]} arr
+ * @param {unknown} val
+ * @returns {number[]}
+ */
 function getAllIndexes(arr, val) {
   var indexes = [],
     i;
@@ -5,6 +10,11 @@ function getAllIndexes(arr, val) {
   return indexes;
 }
 
+/** Get valid neighboring positions for a grid cell.
+ * @param {number} position
+ * @param {number} grid_size
+ * @returns {number[]}
+ */
 function all_cells_around_pos(position, grid_size) {
   const onFirstRow = position < grid_size;
   const onLastRow = position >= (grid_size - 1) * grid_size;
@@ -24,6 +34,14 @@ function all_cells_around_pos(position, grid_size) {
   return all_pos.concat(row_above).concat(row_below).slice(1);
 }
 
+/** Find neighboring cells that can hold the next letter.
+ * @param {number} position
+ * @param {string} letter
+ * @param {number[]} forbidden_positions
+ * @param {(string | number)[]} grid
+ * @param {number[][]} cells_around_pos_lookup
+ * @returns {number[]}
+ */
 function possible_next_positions(
   position,
   letter,
@@ -39,6 +57,9 @@ function possible_next_positions(
     .concat(allowed_cells.filter((i) => grid[i] == 0));
 }
 
+/** Shuffle candidate positions in place.
+ * @param {unknown[]} array
+ */
 function shuffleArray(array) {
   for (var i = array.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));
@@ -48,6 +69,9 @@ function shuffleArray(array) {
   }
 }
 
+/** Recursively place each word, undoing choices when they fail.
+ * @returns {[(string | number)[] | false, number[][] | false]}
+ */
 function recursive_grid_search(
   current_grid,
   words,
@@ -70,8 +94,7 @@ function recursive_grid_search(
     if (word_index == 0) {
       // very first letter only has to try one triangle
       for (let row = 0; row < grid_size / 2; row++) {
-        // row starts at row * grid_size
-        // cols go to row * grid_size + row
+        // Restrict starts to one triangle to reduce symmetry.
         for (let i = row * grid_size; i <= row * (grid_size + 1); i++) {
           free_pos.push(i);
         }
@@ -87,9 +110,11 @@ function recursive_grid_search(
     free_pos = cells_around_pos_lookup[last_placed_position].filter(
       (pos) => !positions_used_by_word.includes(pos),
     );
-    free_pos = free_pos
-      .filter((pos) => current_grid[pos] == LETTER)
-      .concat(free_pos.filter((pos) => current_grid[pos] == 0));
+    let free_pos_letter = free_pos.filter((pos) => current_grid[pos] == LETTER);
+    shuffleArray(free_pos_letter);
+    let free_pos_zero = free_pos.filter((pos) => current_grid[pos] == 0);
+    shuffleArray(free_pos_zero);
+    free_pos = free_pos_letter.concat(free_pos_zero);
   }
   for (let i = 0; i < free_pos.length; i++) {
     const pos = free_pos[i];
@@ -100,7 +125,8 @@ function recursive_grid_search(
       letter_index == WORD.length - 1 ? 0 : letter_index + 1;
     let next_word_index = next_letter_index == 0 ? word_index + 1 : word_index;
     if (next_letter_index == 0 && next_word_index == words.length) {
-      if (current_grid.includes(0)) return [false, false];
+      // Zero marks an empty cell; complete grids have no zeros.
+      if (current_grid.includes(0)) continue;
       let word_paths = Array(words.length)
         .fill(1)
         .map((v, i) => Array(words[i].length).fill(0));
@@ -124,6 +150,7 @@ function recursive_grid_search(
         word_paths[word_index][letter_index] = pos;
         return [solution, word_paths];
       }
+      // Undo this candidate before trying the next one.
       positions_used_by_word.pop();
       if (pos_was_free) {
         current_grid[pos] = 0;
@@ -134,6 +161,12 @@ function recursive_grid_search(
   return [false, false];
 }
 
+/** Try to fit all words in a grid of one size.
+ * @param {string[]} words
+ * @param {number} grid_size
+ * @param {number[][]} cells_around_pos_lookup
+ * @returns {[(string | number)[] | false, number[][] | false]}
+ */
 function find_grid_in_size(words, grid_size, cells_around_pos_lookup) {
   let grid = Array(grid_size * grid_size).fill(0);
   return recursive_grid_search(
@@ -150,6 +183,10 @@ function find_grid_in_size(words, grid_size, cells_around_pos_lookup) {
   );
 }
 
+/** Search grid sizes from smallest possible to largest possible.
+ * @param {string[]} words
+ * @returns {[(string | number)[] | false, number[][] | false, number]}
+ */
 export function find_grid(words) {
   const LETTERS = new Set(words.join(""));
 

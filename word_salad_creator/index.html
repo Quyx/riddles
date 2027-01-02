@@ -12,10 +12,12 @@
       <h1>Create a Word Salad</h1>
       <form id="creator-form">
         <label for="creator-title">Riddle title:</label>
-        <input id="creator-title" name="title" value="My Word Salad" required />
+        <input id="creator-title" name="title" value="" required />
         <label for="creator-author">Author (optional):</label>
         <input id="creator-author" name="author" />
-        <label for="words">Enter words separated by spaces, commas, or new lines:</label>
+        <label for="words"
+          >Enter words separated by spaces, commas, or new lines:</label
+        >
         <textarea
           id="words"
           name="words"
@@ -30,7 +32,11 @@
         </button>
       </form>
       <p id="creator-status" role="status" aria-live="polite"></p>
-      <section id="creator-result" aria-labelledby="creator-result-title" hidden>
+      <section
+        id="creator-result"
+        aria-labelledby="creator-result-title"
+        hidden
+      >
         <h2 id="creator-result-title">Possible word salad</h2>
         <div id="riddle-grid" role="table"></div>
         <h3>Words</h3>
