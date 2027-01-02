@@ -1,0 +1,59 @@
+{
+  "title": "Ilmenau",
+  "author": "jos",
+  "grid_size": 5,
+  "grid": "KCBCKREOKIGBELMBUHADAINHW",
+  "words": [
+    "BERGBAU",
+    "BOCK",
+    "ILM",
+    "UNI",
+    "WALD",
+    "KICKELHAHN"
+  ],
+  "word_paths": [
+    [
+      11,
+      6,
+      5,
+      10,
+      15,
+      20,
+      16
+    ],
+    [
+      2,
+      7,
+      1,
+      0
+    ],
+    [
+      9,
+      13,
+      14
+    ],
+    [
+      16,
+      22,
+      21
+    ],
+    [
+      24,
+      18,
+      13,
+      19
+    ],
+    [
+      4,
+      9,
+      3,
+      8,
+      12,
+      13,
+      17,
+      18,
+      23,
+      22
+    ]
+  ]
+}

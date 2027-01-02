@@ -1,0 +1,50 @@
+{
+  "title": "Karten",
+  "author": "jose",
+  "grid_size": 4,
+  "grid": "ZRWHHPEKAOILFSST",
+  "words": [
+    "PIK",
+    "HERZ",
+    "WELT",
+    "POST",
+    "ASS",
+    "FAHR"
+  ],
+  "word_paths": [
+    [
+      5,
+      10,
+      7
+    ],
+    [
+      3,
+      6,
+      1,
+      0
+    ],
+    [
+      2,
+      6,
+      11,
+      15
+    ],
+    [
+      5,
+      9,
+      14,
+      15
+    ],
+    [
+      8,
+      13,
+      14
+    ],
+    [
+      12,
+      8,
+      4,
+      1
+    ]
+  ]
+}
