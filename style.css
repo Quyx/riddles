@@ -266,6 +266,17 @@ body {
     width: 100%;
 }
 
+#riddle-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+}
+
+#riddle-action-status {
+    min-height: 1.25rem;
+}
+
 .word-clue {
     align-items: center;
     background: #ccc;

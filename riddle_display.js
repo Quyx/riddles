@@ -5,6 +5,9 @@ const title = document.getElementById("riddle-title");
 const author = document.getElementById("riddle-author");
 const gridElement = document.getElementById("riddle-grid");
 const wordLengths = document.getElementById("word-lengths");
+const exportButton = document.getElementById("export-riddle");
+const shareRiddleButton = document.getElementById("share-riddle");
+const riddleActionStatus = document.getElementById("riddle-action-status");
 const selectionStatus = document.getElementById("selection-status");
 const timerElement = document.getElementById("riddle-timer");
 const resultElement = document.getElementById("riddle-result");
@@ -37,6 +40,75 @@ async function fetchJson(url) {
     throw new Error(`Could not load ${url}: ${response.status}`);
   }
   return response.json();
+}
+
+/** Turn a title into a safe download filename.
+ * @param {string} title
+ * @returns {string}
+ */
+function getSafeFilename(title) {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "word-salad"
+  );
+}
+
+/** Encode riddle JSON as URL-safe base64.
+ * @param {object} riddle
+ * @returns {string}
+ */
+function encodeRiddle(riddle) {
+  const bytes = new TextEncoder().encode(JSON.stringify(riddle));
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(offset, offset + chunkSize),
+    );
+  }
+  return btoa(binary)
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+/** Create a share URL for a riddle.
+ * @param {object} riddle
+ * @returns {string}
+ */
+function createRiddleShareLink(riddle) {
+  const shareUrl = new URL(window.location.href);
+  shareUrl.hash = `riddle=${encodeRiddle(riddle)}`;
+  return shareUrl.href;
+}
+
+/** Download the current riddle in the creator's JSON format.
+ */
+function exportRiddle() {
+  if (!currentRiddle) return;
+
+  let downloadUrl;
+  let downloadLink;
+  try {
+    const blob = new Blob([`${JSON.stringify(currentRiddle, null, 2)}\n`], {
+      type: "application/json",
+    });
+    downloadUrl = URL.createObjectURL(blob);
+    downloadLink = document.createElement("a");
+    downloadLink.href = downloadUrl;
+    downloadLink.download = `${getSafeFilename(currentRiddle.title)}.json`;
+    document.body.append(downloadLink);
+    downloadLink.click();
+    downloadLink.remove();
+    window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    riddleActionStatus.textContent = "Riddle JSON downloaded.";
+  } catch (error) {
+    downloadLink?.remove();
+    if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+    riddleActionStatus.textContent = `Unable to export riddle: ${error.message}`;
+  }
 }
 
 /** Decode riddle data from the URL fragment.
@@ -144,10 +216,7 @@ function createRowElement(row, gridSize, currentLetters) {
 function renderRiddle(riddle) {
   validateRiddle(riddle);
 
-  currentRiddle = {
-    title: riddle.title,
-    author: riddle.author || "",
-  };
+  currentRiddle = riddle;
   currentLetters = Array.from(riddle.grid);
   currentWords = riddle.words
     .map((word, index) => ({
@@ -172,6 +241,7 @@ function renderRiddle(riddle) {
   setSelectionStatus("");
   resultElement.hidden = true;
   shareStatus.textContent = "";
+  riddleActionStatus.textContent = "";
   finalElapsedTime = null;
   startTimer();
   // empty grid and words
@@ -515,6 +585,27 @@ function finishRiddle() {
   resultElement.hidden = false;
 }
 
+/** Count each revealed letter as one hint.
+ * @returns {number}
+ */
+function getHintCount() {
+  return currentWords.reduce(
+    (count, entry) => count + entry.revealedLetters,
+    0,
+  );
+}
+
+/** Format the final duration for a copied result.
+ * @param {number} milliseconds
+ * @returns {string}
+ */
+function formatShareDuration(milliseconds) {
+  const totalSeconds = Math.floor(milliseconds / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, "0");
+  return `${minutes}m ${seconds}s`;
+}
+
 /** Reveal one more letter in a word clue.
  * @param {object} entry
  */
@@ -537,19 +628,47 @@ function revealNextLetter(entry) {
 /** Copy the completed result details to the clipboard.
  */
 shareButton.addEventListener("click", async () => {
-  const resultText = [
-    `I solved "${currentRiddle.title}"`,
-    `by ${currentRiddle.author || "unknown author"}`,
-    `in ${formatElapsedTime(finalElapsedTime)}!`,
-  ].join(" ");
+  if (!currentRiddle || finalElapsedTime === null) return;
+
   try {
     if (!navigator.clipboard?.writeText) {
       throw new Error("Clipboard access is unavailable in this browser.");
     }
+    const hintCount = getHintCount();
+    const resultText = [
+      "Word Salad",
+      `*${currentRiddle.title}*`,
+      `(by ${currentRiddle.author || "unknown author"})`,
+      `solved in ⌛${formatShareDuration(finalElapsedTime)}, ` +
+        `❓${hintCount} hint${hintCount === 1 ? "" : "s"} used`,
+      "",
+      "Try it yourself!",
+      createRiddleShareLink(currentRiddle),
+    ].join("\n");
     await navigator.clipboard.writeText(resultText);
     shareStatus.textContent = "Result copied to clipboard.";
   } catch (error) {
     shareStatus.textContent = `Unable to copy result: ${error.message}`;
+  }
+});
+
+/** Download the displayed riddle.
+ */
+exportButton.addEventListener("click", exportRiddle);
+
+/** Create and copy a riddle share link.
+ */
+shareRiddleButton.addEventListener("click", async () => {
+  if (!currentRiddle) return;
+
+  try {
+    if (!navigator.clipboard?.writeText) {
+      throw new Error("Clipboard access is unavailable in this browser.");
+    }
+    await navigator.clipboard.writeText(createRiddleShareLink(currentRiddle));
+    riddleActionStatus.textContent = "Share link copied.";
+  } catch (error) {
+    riddleActionStatus.textContent = `Unable to copy share link: ${error.message}`;
   }
 });
 
