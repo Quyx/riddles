@@ -1,0 +1,64 @@
+{
+  "title": "Arten von Fortbewegung",
+  "author": "jos",
+  "grid_size": 4,
+  "grid": "UAENLFHGTIERNENN",
+  "words": [
+    "LAUFEN",
+    "GEHEN",
+    "RENNEN",
+    "REITEN",
+    "FAHREN",
+    "FLIEGEN"
+  ],
+  "word_paths": [
+    [
+      4,
+      1,
+      0,
+      5,
+      2,
+      3
+    ],
+    [
+      7,
+      2,
+      6,
+      10,
+      14
+    ],
+    [
+      11,
+      10,
+      15,
+      14,
+      13,
+      12
+    ],
+    [
+      11,
+      10,
+      9,
+      8,
+      13,
+      12
+    ],
+    [
+      5,
+      1,
+      6,
+      11,
+      10,
+      15
+    ],
+    [
+      5,
+      4,
+      9,
+      10,
+      7,
+      2,
+      3
+    ]
+  ]
+}
